@@ -3647,9 +3647,9 @@ function showConfToast(label,patient,id){
     t.addEventListener("click",e=>{const v=e.target.closest("[data-cfview]");if(v){const cid=v.dataset.cfview;hideConfToast();openRow(cid)}if(e.target.closest("[data-cfx]"))hideConfToast()});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&t.classList.contains("on")&&t.contains(document.activeElement))hideConfToast()});}
   t.innerHTML=`<span class="cft-ic" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cft-msg"><b>${esc(label)}</b><span class="cft-pt"> · ${esc(patient)}</span></span><button type="button" class="cft-view" data-cfview="${id}">View consult</button><button type="button" class="cft-x" data-cfx aria-label="Dismiss"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
-  t.classList.remove("off");void t.offsetWidth;t.classList.add("on");clearTimeout(CF_T);
+  t.classList.remove("off");void t.offsetWidth;t.classList.add("on");armConfToast();
 }
-function armConfToast(){clearTimeout(CF_T)}
+function armConfToast(){clearTimeout(CF_T);CF_T=setTimeout(hideConfToast,7000)}
 function hideConfToast(){const t=document.getElementById("cfToast");if(!t)return;clearTimeout(CF_T);t.classList.remove("on");t.classList.add("off")}
 /* a finished card's consult lands back in the table: flash its row blue (same as a new consult) so it's clear where it went */
 function flashRow(id){const r=document.querySelector(`.tr.row[data-id="${id}"]`);if(!r)return;

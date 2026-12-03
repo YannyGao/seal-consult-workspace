@@ -923,7 +923,8 @@ function toast(title,sub,onView){
   const t=document.createElement("div");t.className="ncp-toast";t.setAttribute("role","status");
   t.innerHTML=`<span class="ncp-toast-ok">${I.ok}</span><span class="ncp-toast-t"><b>${esc(title)}</b>${sub?`<span> · ${esc(sub)}</span>`:""}</span>${onView?'<button type="button" class="ncp-toast-v">View consult</button>':""}<button type="button" class="ncp-toast-x" aria-label="Dismiss">${I.x}</button>`;
   document.body.appendChild(t);void t.offsetWidth;setTimeout(()=>t.classList.add("in"),16);
-  const bye=()=>{t.classList.remove("in");setTimeout(()=>t.remove(),400)};
+  let timer;const bye=()=>{clearTimeout(timer);t.classList.remove("in");setTimeout(()=>t.remove(),400)};
+  timer=setTimeout(bye,7000);
   t.addEventListener("keydown",e=>{if(e.key==="Escape")bye()});
   t.querySelector(".ncp-toast-x").onclick=bye;
   const v=t.querySelector(".ncp-toast-v");if(v)v.onclick=()=>{bye();onView()};
