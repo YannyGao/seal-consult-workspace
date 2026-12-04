@@ -476,7 +476,7 @@ function paintPick(){
 /* ask a question: centred composer → docks to the bottom → clarifying questions → a route */
 function paintAsk(){
   const body=root.querySelector("#modeBody");
-  body.innerHTML=`<div class="ncc${NC.chat.length?" nc-started":""}" id="ncc"><div class="ncc-hero"><h3>What do you need from the consultant?</h3><p>Describe the question in your own words. We’ll ask a couple of things, then suggest a cardiology service. This demo covers Cardiovascular Medicine only.</p></div>
+  body.innerHTML=`<div class="ncc${NC.chat.length?" nc-started":""}" id="ncc"><div class="ncc-hero"><h3>What do you need from the consultant?</h3><p>Describe the question in your own words. We’ll check patient stability, then suggest a cardiology service. This demo covers Cardiovascular Medicine only.</p></div>
     <div class="ncc-log" id="nccLog"></div>
     <div class="ncc-comp"><div class="ncc-box"><textarea id="nccIn" rows="2" placeholder="e.g. New AF with RVR, rates 130s despite metoprolol — rate vs rhythm control and anticoagulation?" aria-label="Consult question"></textarea>
       <div class="ncc-tools">${CHART[NC.pt]&&CHART[NC.pt].why?`<button type="button" class="ncc-ex" data-ncex="${esc(CHART[NC.pt].why)}. What do you recommend?">Try an example for ${esc(PT[NC.pt].name.split(" ")[0])}</button>`:""}<button type="button" class="ncc-send" id="nccSend" aria-label="Send question" disabled>${I.up}</button></div></div></div></div>`;
@@ -524,7 +524,7 @@ async function ask(q){
   const r=routeQuestion(NC.question),p=PT[NC.pt],c=CHART[NC.pt];
   if(!r){await aiSay([{text:"I couldn’t match that to a service yet. This demo covers **Cardiovascular Medicine** — describe the cardiac concern (symptom, ECG, troponin, rhythm, device…), or switch to **Pick a specialty**."}],[["Reading your question","doc"],["Matching to a service","route"]]);NC.question="";NC.busy=false;return}
   NC.reason=r.reason;if(r.topic)NC.topic=r.topic;
-  if(dead())return;const t1=await aiSay([{text:r.fallback?`This demo covers Cardiovascular Medicine, so I’d start with **General Cardiology** for ${p.name}; the consult fellow can route it to a subspecialty. Two quick checks first.`:`Got it — I’d file this under **${r.reason}** for ${p.name}. Two quick checks before I suggest a service.`},{text:"Is the patient hemodynamically stable right now?"}],[["Reading your question","doc"],["Matching to a service","route"],["Checking the consult guidelines","scope"]]);
+  if(dead())return;const t1=await aiSay([{text:r.fallback?`This demo covers Cardiovascular Medicine, so I’d start with **General Cardiology** for ${p.name}; the consult fellow can route it to a subspecialty. One quick safety check first.`:`Got it — I’d file this under **${r.reason}** for ${p.name}. One quick safety check before I suggest a service.`},{text:"Is the patient hemodynamically stable right now?"}],[["Reading your question","doc"],["Matching to a service","route"],["Checking the consult guidelines","scope"]]);
   if(dead())return;const st=await choose(t1,[["stable","Stable"],["unstable","Unstable / worsening"]]);
   if(st==="unstable"){
     NC.unstable=true;NC.urg="Urgent";
@@ -533,11 +533,6 @@ async function ask(q){
     if(g==="stop"){await aiSay([{text:"Okay. Come back from **My consults** when the patient is stabilized."}]);NC.busy=false;return}
   } else {NC.unstable=false;NC.urg="Routine"}
   let route=r.route;
-  if(route!=="adm"&&!EMERG.includes(route)&&!NC.unstable){
-    if(dead())return;const t2=await aiSay([{text:"Is this a new consult during this admission, or is the patient being admitted to a cardiology service?"}]);
-    if(dead())return;const ad=await choose(t2,[["consult","New consult"],["admit","Admitting to cardiology"]]);
-    if(ad==="admit")route="adm";
-  }
   if(c.pamf&&route==="gen")route="pamf";
   if(route!=="ic"&&route!=="adm"&&/troponin|trop\b|t-wave|telemetry|\btele\b|ecg|ekg/i.test(NC.question)&&!/\?/.test(NC.question)){
     if(dead())return;const t3=await aiSay([{text:"Guidelines ask that troponin, ECG and telemetry findings come with a clinical question. What do you want answered?"}]);
