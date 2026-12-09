@@ -18,6 +18,9 @@
 :where(.ncp) :where(button,input,textarea){font:inherit;color:inherit}
 .ncp :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 .ncp-wrap{width:min(720px,calc(100% - 32px));margin:0 auto;padding:12px 0 0;min-height:100%;display:flex;flex-direction:column}
+.ncp-head{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);box-shadow:0 1px 0 rgba(230,232,236,0);backdrop-filter:blur(10px);padding-top:12px;margin-top:-12px}
+.ncp-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--hair);opacity:0;transition:opacity .15s}
+.ncp:not(:has(.ncd.open)) .ncp-head{isolation:isolate}
 .ncp-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font-size:14px;font-weight:500;color:var(--ink2);cursor:pointer}
 .ncp-back:hover{color:var(--ink)}
 .ncp-title{margin:10px 0 18px;font:600 24px/32px var(--sans);letter-spacing:-.3px}

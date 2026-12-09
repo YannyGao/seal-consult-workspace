@@ -329,13 +329,25 @@ function close(){
   r.classList.remove("in");document.body.classList.remove("ncp-open");
   setTimeout(()=>r.remove(),T(260));
 }
-function go(n){if(NC.step===3)saveDraft();NC.step=n;NC.maxStep=Math.max(NC.maxStep,n);paint();root.scrollTo({top:0,behavior:RM?"auto":"smooth"})}
+function go(n){
+  if(NC.step===3)saveDraft();
+  /* The overlay is the scroll container. Reset it before replacing a long step so the
+     next, shorter step cannot render above the retained scroll position and look blank. */
+  root.scrollTop=0;
+  NC.step=n;NC.maxStep=Math.max(NC.maxStep,n);paint();
+  root.scrollTop=0;
+}
 function paint(){
+  /* Every full workflow repaint starts at the visible top. This also covers service
+     switches (for example Patient unstable → Switch to CICU), which do not use go(). */
+  if(root)root.scrollTop=0;
   const steps=["Patient","Specialty & consultant","Review request"];
   root.innerHTML=`<div class="ncp-wrap${NC.step===3?" nc-wide":""}">
-    <button type="button" class="ncp-back">${I.back}My consults</button>
-    <h1 class="ncp-title" id="ncTitle">${titleText()}</h1>
-    <ol class="ncp-steps">${steps.map((s,i)=>{const n=i+1,cur=n===NC.step,done=!cur&&n<=NC.maxStep;return (i?'<li class="ncp-sep" aria-hidden="true"></li>':"")+`<li><button type="button" class="ncp-step${done?" done":""}" data-ncstep="${n}"${cur?' aria-current="step"':""}${done?"":" disabled"}><span class="nc-num">${done?I.ck:n}</span>${s}</button></li>`}).join("")}</ol>
+    <div class="ncp-head">
+      <button type="button" class="ncp-back">${I.back}My consults</button>
+      <h1 class="ncp-title" id="ncTitle">${titleText()}</h1>
+      <ol class="ncp-steps">${steps.map((s,i)=>{const n=i+1,cur=n===NC.step,done=!cur&&n<=NC.maxStep;return (i?'<li class="ncp-sep" aria-hidden="true"></li>':"")+`<li><button type="button" class="ncp-step${done?" done":""}" data-ncstep="${n}"${cur?' aria-current="step"':""}${done?"":" disabled"}><span class="nc-num">${done?I.ck:n}</span>${s}</button></li>`}).join("")}</ol>
+    </div>
     <div class="ncp-pane" id="ncpPane"></div>
     <div class="ncp-actions" id="ncpAct"></div></div>`;
   root.querySelector(".ncp-back").onclick=close;
@@ -639,7 +651,8 @@ function paint3(){
   const fld=(k,label,req,cls,ta,s)=>{const ch=s?chips(k):"",lab=`<label for="f-${k}">${label}${req?" <i>*</i>":""}</label>`;
     return `<div class="nct-f ${cls||""}${ch?" nc-has-src":""}" data-nck="${k}">${ch?`<div class="nct-lrow">${lab}<span class="nct-src nc-srcs nc-srcs-label">${ch}</span></div>`:lab}<div class="nct-in">${ta?`<textarea id="f-${k}" rows="${ta}"${req?" data-ncreq":""}></textarea>`:`<input id="f-${k}" type="text"${req?" data-ncreq":""}>`}${ch?`<span class="nct-src nc-srcs nc-srcs-in">${ch}</span>`:""}</div>${s&&!ch?src(s):""}</div>`};
   const p=PT[NC.pt],cc=CHART[NC.pt],q0=(NC.mode==="pick"?NC.pickQ:NC.question)||"";
-  const risk=cc.risk,u0=NC.unstable?"Unstable":"";
+  const savedUrg=NC.draft&&NC.draft.key===NC.pt?NC.draft.radios?.ncurg:null;
+  const risk=cc.risk,u0=savedUrg||defUrg();
   const grp=(id,n,t,sub,body,cls)=>`<section class="nct-sec ncg ${cls||""}" aria-labelledby="${id}"><div class="nct-sh"><span class="nc-num">${n}</span><span id="${id}">${t}</span>${sub?`<span class="nct-sh-sub">${sub}</span>`:""}</div><div class="nct-body">${body}</div></section>`;
   pane.innerHTML=`<div class="nct-grid nc-predraft"><div class="nct-main">
     <div class="ncq-head">
@@ -655,7 +668,7 @@ function paint3(){
         <textarea id="ncqIn" rows="3" aria-describedby="ncqHint" placeholder="What’s changed, what you’ve tried, and the decision you need help with"></textarea>
         <p class="ncq-hint" id="ncqHint" aria-live="polite"></p></div>
       <div class="nct-f" data-nck="urg"><label id="ncUrgL">Urgency <i>*</i></label>
-        <div class="nct-radios" role="radiogroup" aria-labelledby="ncUrgL"><label><input type="radio" name="ncurg" value="Routine"${u0==="Routine"?" checked":""}>Routine</label><label><input type="radio" name="ncurg" value="Urgent">Urgent</label><label class="nc-bad"><input type="radio" name="ncurg" value="Unstable"${u0==="Unstable"?" checked":""}>Patient unstable — activate local emergency response</label></div>
+        <div class="nct-radios" role="radiogroup" aria-labelledby="ncUrgL"><label><input type="radio" name="ncurg" value="Routine"${u0==="Routine"?" checked":""}>Routine</label><label><input type="radio" name="ncurg" value="Urgent"${u0==="Urgent"?" checked":""}>Urgent</label><label class="nc-bad"><input type="radio" name="ncurg" value="Unstable"${u0==="Unstable"?" checked":""}>Patient unstable — activate local emergency response</label></div>
         ${risk?`<p class="ncq-risk">The chart shows ${esc(risk)}.</p>`:""}
         <div id="urgNote"></div></div>`,"ncg-req")}
     <div id="genWrap"></div>
@@ -683,7 +696,10 @@ function paint3(){
   const questionChanged=!!restore&&restore.qsrc!==q0;
   const urgV=()=>pane.querySelector("input[name=ncurg]:checked")?.value;
   {const f0=buildFields();["name","mrn","room","team","req","cb","at","need"].forEach(k=>{const el=pane.querySelector("#f-"+k);if(el)el.value=f0[k]||""});pane.querySelectorAll(".nc-lock input").forEach(i=>{i.readOnly=true;i.title="From the patient’s chart"})}
-  pane.querySelectorAll("input[name=ncurg]").forEach(el=>el.addEventListener("change",()=>{urgNote();if(!drafted())preFoot();summary3();setTimeout(()=>reveal(pane.querySelector('[data-nck="urg"]')),T(60))}));
+  pane.querySelectorAll("input[name=ncurg]").forEach(el=>el.addEventListener("change",()=>{
+    NC.urg=el.value;NC.unstable=el.value==="Unstable";
+    urgNote();if(!drafted())preFoot();summary3();setTimeout(()=>reveal(pane.querySelector('[data-nck="urg"]')),T(60))
+  }));
   if(urgV())urgNote();
   const preFoot=()=>{const ready=qIn.value.trim()&&urgV();actions(ready?"":!qIn.value.trim()?"Write your question to draft the request.":"Choose an urgency to draft the request.",`<button type="button" class="ncp-btn nc-ghost" id="b3">Back</button><button type="button" class="ncp-btn" id="ncqGo"${ready?"":" disabled"}>Draft request</button>`);
     root.querySelector("#b3").onclick=()=>go(2);root.querySelector("#ncqGo").onclick=()=>{setQ(qIn.value.trim());draft(false);setTimeout(()=>reveal(pane.querySelector("#genWrap")),T(40))}};
