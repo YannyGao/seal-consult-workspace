@@ -3024,9 +3024,9 @@ const PT={
 };
 /* Latest update. Red and yellow are the only action-needed (failure) cases. Green: final recommendations to review. Blue: waiting on the consultant. */
 const ST={
-  failed:{label:"Page failed",c:"red"},
-  redirected:{label:"Wrong service",c:"red"},
-  info:{label:"Missing information",c:"amber"},
+  failed:{label:"Page not delivered",c:"red"},
+  redirected:{label:"Redirect requested",c:"red"},
+  info:{label:"Consultant requested information",c:"amber"},
   recs:{label:"Recommendations recorded",c:"green"},
   paged:{label:"Paged",c:"blue"},
   redirsent:{label:"Page submitted",c:"blue"},
@@ -3476,13 +3476,13 @@ const GLYPH={
 const initials=n=>n.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 /* Header band card. Solid status band (white text), white body, and a callout that names its source:
    a person (with their portrait) or the paging system. */
-const BAND={failed:"Page failed",redirected:"Wrong service",info:"Missing information"};
+const BAND={failed:"Page not delivered",redirected:"Redirect requested",info:"Consultant requested information"};
 /* Card headings name the task; the message underneath explains what is needed. */
 /* synthetic on-call schedule used when a page has to go to someone else (deterministic, not AI) */
 const ONCALL_NOW={Neurology:[{name:"Priya Shah, MD",role:"Neurology consult resident",pager:"24215",st:"On call now"},{name:"Owen Park, MD",role:"Neurology attending",pager:"24201",st:"Backup"}]};
-const TASKHEAD={failed:"Page failed",redirected:"Wrong service",info:"Missing information"};
+const TASKHEAD={failed:"Page not delivered",redirected:"Redirect requested",info:"Consultant requested information"};
 /* wording test (Prototype controls): what to call a consult the specialist says belongs elsewhere */
-const RD_LABELS=["Wrong service","Wrong consult target","Inappropriate department contacted","Redirect consult"];
+const RD_LABELS=["Redirect requested","Wrong service","Wrong consult target","Inappropriate department contacted","Redirect consult"];
 function setRdLabel(v){if(!RD_LABELS.includes(v))v=RD_LABELS[0];ST.redirected.label=v;BAND.redirected=v;TASKHEAD.redirected=v;try{localStorage.setItem("seal-rdlbl",v)}catch(_){}const sel=document.getElementById("rdLblSel");if(sel)sel.value=v}
 try{const v=localStorage.getItem("seal-rdlbl");if(v)setRdLabel(v)}catch(_){}
 const I_PAGER='<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 7h5M4.5 9.5h3" stroke="currentColor" stroke-width="1.4"/></svg>';
@@ -4495,7 +4495,7 @@ function panelTwo(c,head,todo){
   const tabs=`<div class="f-tabs f8-tabs" role="tablist" aria-label="Consult sections">
       <button type="button" role="tab" id="f8t-ov" aria-controls="f8p" aria-selected="${tab==="ov"}" tabindex="${tab==="ov"?0:-1}" data-p2tab="ov">Overview</button>
       <button type="button" role="tab" id="f8t-full" aria-controls="f8p" aria-selected="${tab==="full"}" tabindex="${tab==="full"?0:-1}" data-p2tab="full">Request</button></div>`;
-  const body=tab==="ov"?`${q}${filesHTML(c)}${tl.replace("<!--f8-reqlink-->",'<button type="button" class="f8-reqlink" data-p2tab="full">View full request</button>')}`:fullRequestHTML(c);
+  const body=tab==="ov"?`${q}${tl.replace("<!--f8-reqlink-->",'<button type="button" class="f8-reqlink" data-p2tab="full">View full request</button>')}${filesHTML(c)}`:fullRequestHTML(c);
   return `<div class="f8"><div class="f8-ctl">${ctl}</div>${ctx}<div class="f8-main">${tabs}<div role="tabpanel" id="f8p" aria-labelledby="f8t-${tab}">${body}</div></div></div>`;
 }
 /* Request tab: the request exactly as sent (snapshot saved at send time). Read-only; nothing is inferred. */

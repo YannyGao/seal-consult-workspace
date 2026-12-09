@@ -534,13 +534,13 @@ async function ask(q){
   } else {NC.unstable=false;NC.urg="Routine"}
   let route=r.route;
   if(c.pamf&&route==="gen")route="pamf";
-  if(route!=="ic"&&route!=="adm"&&/troponin|trop\b|t-wave|telemetry|\btele\b|ecg|ekg/i.test(NC.question)&&!/\?/.test(NC.question)){
+  if(route!=="ic"&&route!=="adm"&&/troponin|trop\b|t-wave|telemetry|\btele\b|ecg|ekg/i.test(NC.question)&&!qAsks(NC.question)){
     if(dead())return;const t3=await aiSay([{text:"Guidelines ask that troponin, ECG and telemetry findings come with a clinical question. What do you want answered?"}]);
     if(dead())return;const qq=await choose(t3,[["acs","Is this ACS or demand?"],["mgmt","How should we manage it?"],["test","Is further testing needed?"]]);
     NC.question=NC.question.trim()+(/[.?!]$/.test(NC.question.trim())?" ":". ")+{acs:"Is this ACS versus demand ischemia?",mgmt:"How should we manage this?",test:"Is further cardiac testing needed?"}[qq];
   }
   let R=ROUTES[route];const why=[r.reason+" → "+(route==="pamf"?"PAMF patients go to PAMF Cardiology":route==="adm"?"admissions aren’t consults — call the admitting team":R.desc)];
-  if(c.flag&&!(c.flag.t==="bad"&&/\?/.test(NC.question))&&!(c.pamf&&route!=="pamf"))why.push(c.flag.x);
+  if(c.flag&&!(c.flag.t==="bad"&&qAsks(NC.question))&&!(c.pamf&&route!=="pamf"))why.push(c.flag.x);
   if(NC.unstable&&route==="gen"){route="cicu";why.push("Unstable → CICU / Shock team (pager 24015)")}
   if(c.pamf&&EMERG.includes(route))why.push("PAMF patient — emergency stays with this pager; also let PAMF Cardiology know");
   if(NC.unstable)why.push("Marked unstable — activate the local emergency response first");
@@ -635,7 +635,7 @@ function paint3(){
   const pane=root.querySelector("#ncpPane"),f=buildFields(),R=ROUTES[NC.route];
   const src=t=>`<span class="nct-src">${I.sparkSm}${t}</span>`;
   const recs0=recordsFor(NC.pt),chips=k=>{const ids=SRC_OF[k];if(!ids)return "";const rs=ids.map(id=>recs0.find(r=>r.id===id&&!r.gap)).filter(Boolean);if(!rs.length)return "";
-    return `${AI_FIELDS.includes(k)?`<span class="nc-srcl">${I.sparkSm}Drafted from</span>`:`<span class="nc-srcl nc-srcl-c">From</span>`}${rs.map(r=>`<button type="button" class="nc-chip" data-ncsrcdoc="${r.id}" title="Open ${esc(r.title)}">${I[r.icon]||""}<span>${esc(chipName(r))}</span></button>`).join("")}`};
+    return `${AI_FIELDS.includes(k)?`<span class="nc-srcl">${I.sparkSm}View source in chart</span>`:`<span class="nc-srcl nc-srcl-c">View source in chart</span>`}${rs.map(r=>`<button type="button" class="nc-chip" data-ncsrcdoc="${r.id}" title="Open ${esc(r.title)}">${I[r.icon]||""}<span>${esc(chipName(r))}</span></button>`).join("")}`};
   const fld=(k,label,req,cls,ta,s)=>{const ch=s?chips(k):"",lab=`<label for="f-${k}">${label}${req?" <i>*</i>":""}</label>`;
     return `<div class="nct-f ${cls||""}${ch?" nc-has-src":""}" data-nck="${k}">${ch?`<div class="nct-lrow">${lab}<span class="nct-src nc-srcs nc-srcs-label">${ch}</span></div>`:lab}<div class="nct-in">${ta?`<textarea id="f-${k}" rows="${ta}"${req?" data-ncreq":""}></textarea>`:`<input id="f-${k}" type="text"${req?" data-ncreq":""}>`}${ch?`<span class="nct-src nc-srcs nc-srcs-in">${ch}</span>`:""}</div>${s&&!ch?src(s):""}</div>`};
   const p=PT[NC.pt],cc=CHART[NC.pt],q0=(NC.mode==="pick"?NC.pickQ:NC.question)||"";
@@ -649,7 +649,7 @@ function paint3(){
     ${grp("ncgPt",1,"Patient and requester","",`
         ${fld("name","Patient name",1,"nc-s3 nc-lock")}${fld("mrn","MRN",1,"nc-s2 nc-lock")}${fld("room","Room",1,"nc-s1 nc-lock")}
         ${fld("team","Primary team",1,"nc-s3")}${fld("req","Requester name and role",1,"nc-s3")}
-        ${fld("cb","Callback number",1,"nc-s2")}${fld("at","Requested date and time",1,"nc-s2")}${fld("need","Needed by",0,"nc-s2")}`)}
+        ${fld("cb","Callback number",1,"nc-s2")}${fld("at","Requested date and time",1,"nc-s2")}${fld("need","Needed by (e.g. before discharge or by 3 PM)",0,"nc-s2")}`)}
     ${grp("ncgReq",2,"Consult question and urgency","",`
       <div class="nct-f" data-nck="question"><label for="ncqIn">What’s your concern, and what do you need from cardiology? <i>*</i></label>
         <textarea id="ncqIn" rows="3" aria-describedby="ncqHint" placeholder="What’s changed, what you’ve tried, and the decision you need help with"></textarea>
